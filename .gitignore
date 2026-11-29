@@ -1,0 +1,17 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mplconfig/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Local outputs that can be regenerated (keep key images if desired)
+# Uncomment next line if you do not want to commit generated plots:
+# outputs/

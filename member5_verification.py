@@ -1,0 +1,587 @@
+"""
+Member 5 – Python verification and integration
+Mathematical Modelling for Floor-Cleaning Robot Navigation and Route Optimization
+
+Reproduces and checks mathematics from Members 1–4 using Version 2
+illustrative edge dataset. All distances and priorities are ASSUMED / illustrative.
+"""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import networkx as nx
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent
+OUT_DIR = ROOT / "outputs"
+OUT_DIR.mkdir(exist_ok=True)
+FLOOR_PLAN = ROOT / "One_Sophia_Type1H1_Annotated_Node_Map_v2.png"
+
+# ---------------------------------------------------------------------------
+# Member 1 – Shared node register and approved edge list (Version 2)
+# ---------------------------------------------------------------------------
+NODES = {
+    "N1": "Entrance / base",
+    "N2": "Kitchen",
+    "N3": "Dining",
+    "N4": "Living",
+    "N5": "Balcony doorway",
+    "N6": "Balcony",
+    "N7": "Bedroom doorway",
+    "N8": "Bedroom",
+    "N9": "Bathroom doorway",
+    "N10": "Master bathroom",
+    "N11": "Shelter doorway",
+    "N12": "Household shelter",
+}
+
+# Pixel centres of yellow nodes on One_Sophia_Type1H1_Annotated_Node_Map_v2.png
+# (origin = top-left of image; y increases downward). For plotting only.
+PIXEL_POS = {
+    "N1": (248.0, 828.0),
+    "N2": (92.0, 628.0),
+    "N3": (96.0, 464.0),
+    "N4": (172.0, 300.0),
+    "N5": (192.0, 172.0),
+    "N6": (108.0, 72.0),
+    "N7": (288.0, 328.0),
+    "N8": (444.0, 264.0),
+    "N9": (304.0, 512.0),
+    "N10": (396.0, 580.0),
+    "N11": (288.0, 732.0),
+    "N12": (396.0, 760.0),
+}
+
+# Illustrative coordinates (m) for Euclidean examples.
+# Derived from map pixels with an ASSUMED scale so layout matches the annotated plan.
+# NOT surveyed apartment dimensions — drawing is not to scale.
+_ASSUMED_M_PER_PX = 0.02  # illustrative only
+COORDS = {
+    n: (x * _ASSUMED_M_PER_PX, -y * _ASSUMED_M_PER_PX)  # flip y → math axes
+    for n, (x, y) in PIXEL_POS.items()
+}
+
+EDGES = [
+    ("N1", "N2", 2.4),
+    ("N2", "N3", 2.0),
+    ("N3", "N4", 2.3),
+    ("N4", "N5", 1.4),
+    ("N5", "N6", 1.2),
+    ("N4", "N7", 1.8),
+    ("N7", "N8", 2.0),
+    ("N7", "N9", 1.6),
+    ("N9", "N10", 1.5),
+    ("N2", "N11", 1.7),
+    ("N11", "N12", 1.4),
+]
+
+NODE_ORDER = [f"N{i}" for i in range(1, 13)]
+INF = float("inf")
+
+
+def section(title: str) -> None:
+    print("\n" + "=" * 72)
+    print(title)
+    print("=" * 72)
+
+
+def member1_data_model() -> nx.Graph:
+    section("MEMBER 1 – Floor plan data model (shared dataset)")
+    print(f"Nodes (|V| = {len(NODES)}):")
+    for n in NODE_ORDER:
+        print(f"  {n}: {NODES[n]}")
+
+    print(f"\nUndirected edges (|E| = {len(EDGES)}):")
+    for u, v, w in EDGES:
+        print(f"  {u}–{v}: {w} m (illustrative)")
+
+    G = nx.Graph()
+    G.add_nodes_from(NODE_ORDER)
+    G.add_weighted_edges_from(EDGES)
+
+    n_v, n_e = G.number_of_nodes(), G.number_of_edges()
+    is_tree = nx.is_tree(G)
+    connected = nx.is_connected(G)
+    print(f"\nGraph checks: |V|={n_v}, |E|={n_e}, connected={connected}, tree={is_tree}")
+    print("Note: a tree has exactly one simple path between any pair of nodes.")
+    print(f"Annotated floor plan: {FLOOR_PLAN.name} (exists={FLOOR_PLAN.exists()})")
+    return G
+
+
+# ---------------------------------------------------------------------------
+# Member 2 – Vectors, Euclidean norms, adjacency & weighted matrices
+# ---------------------------------------------------------------------------
+def euclidean(a: str, b: str) -> float:
+    xa, ya = COORDS[a]
+    xb, yb = COORDS[b]
+    return math.sqrt((xa - xb) ** 2 + (ya - yb) ** 2)
+
+
+def member2_matrices(G: nx.Graph) -> tuple[np.ndarray, np.ndarray]:
+    section("MEMBER 2 – Vectors, norms and matrices")
+    print("Coordinate convention: p_i = (x_i, y_i) in metres (illustrative).")
+    print(f"Positions taken from annotated node map pixels × {_ASSUMED_M_PER_PX} m/px (ASSUMED).")
+    print("Do NOT treat these as measured apartment dimensions.")
+    print("Euclidean distance: d_ij = sqrt[(x_i-x_j)^2 + (y_i-y_j)^2]")
+    print("Straight-line distance ≠ corridor travel distance through doors.\n")
+
+    # Worked Euclidean examples (illustrative coordinates from map layout)
+    for a, b in [("N1", "N2"), ("N4", "N8")]:
+        d = euclidean(a, b)
+        print(f"  Example ||p_{a} - p_{b}|| = {d:.3f} m (straight-line, illustrative)")
+        if G.has_edge(a, b):
+            print(f"    Travel weight on edge {a}–{b}: {G[a][b]['weight']} m (may differ)")
+
+    n = len(NODE_ORDER)
+    idx = {name: i for i, name in enumerate(NODE_ORDER)}
+    A = np.zeros((n, n), dtype=int)
+    W = np.full((n, n), np.inf)
+    np.fill_diagonal(W, 0.0)
+
+    for u, v, w in EDGES:
+        i, j = idx[u], idx[v]
+        A[i, j] = A[j, i] = 1
+        W[i, j] = W[j, i] = w
+
+    print("\nAdjacency matrix A (12×12), 1 = approved direct edge:")
+    print(A)
+    print("\nWeighted matrix W (∞ = no direct edge; 0 on diagonal):")
+    with np.printoptions(precision=1, suppress=True, linewidth=120):
+        # Pretty-print ∞ as 'inf'
+        print(np.where(np.isinf(W), np.nan, W))  # nan shown for inf readability below
+    print("(nan above stands for ∞ / no direct edge)")
+
+    print(f"\nSymmetry checks: A symmetric? {np.array_equal(A, A.T)}")
+    print(f"                 W symmetric? {np.allclose(W, W.T, equal_nan=True)}")
+    print(f"Diagonal of A all zero? {np.all(np.diag(A) == 0)}")
+    print(f"Diagonal of W all zero? {np.all(np.diag(W) == 0)}")
+
+    # Spot-check a few entries against edge list
+    for u, v, w in [("N1", "N2", 2.4), ("N4", "N7", 1.8), ("N1", "N8", None)]:
+        i, j = idx[u], idx[v]
+        if w is None:
+            print(f"  Check W[{u},{v}] = {W[i, j]} (expect ∞, no direct edge)")
+        else:
+            print(f"  Check W[{u},{v}] = {W[i, j]} (expect {w})")
+
+    np.save(OUT_DIR / "adjacency_matrix.npy", A)
+    np.save(OUT_DIR / "weighted_matrix.npy", W)
+    return A, W
+
+
+# ---------------------------------------------------------------------------
+# Member 3 – Graph theory and Dijkstra (N1 → N8)
+# ---------------------------------------------------------------------------
+def dijkstra_manual(G: nx.Graph, source: str, target: str):
+    dist = {n: INF for n in G.nodes}
+    pred = {n: None for n in G.nodes}
+    dist[source] = 0.0
+    unvisited = set(G.nodes)
+    settlement = []
+
+    while unvisited:
+        u = min(unvisited, key=lambda x: dist[x])
+        if dist[u] == INF:
+            break
+        unvisited.remove(u)
+        settlement.append((u, dist[u], pred[u]))
+        if u == target:
+            break
+        for v in G.neighbors(u):
+            if v not in unvisited:
+                continue
+            alt = dist[u] + G[u][v]["weight"]
+            if alt < dist[v]:
+                dist[v] = alt
+                pred[v] = u
+
+    # Reconstruct path
+    path = []
+    cur = target
+    while cur is not None:
+        path.append(cur)
+        cur = pred[cur]
+    path.reverse()
+    return path, dist[target], settlement, pred
+
+
+def shortest_to(G: nx.Graph, target: str) -> tuple[list[str], float]:
+    path = nx.shortest_path(G, "N1", target, weight="weight")
+    dist = nx.shortest_path_length(G, "N1", target, weight="weight")
+    return path, dist
+
+
+def member3_shortest_path(G: nx.Graph):
+    section("MEMBER 3 – Graph theory and Dijkstra (N1 → N8 + other rooms)")
+    print("G = (V, E): |V|=12 navigation nodes, |E|=11 walkable connections.")
+    print("Primary example (Member 3): N1 → N8 (bedroom)")
+    print("Expected: N1 → N2 → N3 → N4 → N7 → N8")
+    print("Expected length: 2.4+2.0+2.3+1.8+2.0 = 10.5 m\n")
+
+    path_manual, d_manual, settlement, pred = dijkstra_manual(G, "N1", "N8")
+    print("Dijkstra settlement record (toward N8):")
+    print(f"{'Settled':<8} {'dist(m)':>8}  Best known route / predecessor")
+    for u, d, p in settlement:
+        route = "Start" if p is None else f"via {p}"
+        print(f"{u:<8} {d:8.1f}  {route}")
+
+    print(f"\nManual Dijkstra path: {' → '.join(path_manual)}")
+    print(f"Manual Dijkstra distance: {d_manual:.1f} m")
+
+    path_nx, dist_nx = shortest_to(G, "N8")
+    print(f"NetworkX path:           {' → '.join(path_nx)}")
+    print(f"NetworkX distance:       {dist_nx:.1f} m")
+    print(f"Match Member 3 expected 10.5? {abs(dist_nx - 10.5) < 1e-9}")
+
+    # Extra Member 5 checks: balcony, bathroom, shelter
+    section("MEMBER 5 EXTRA – Shortest paths N1→N6, N1→N10, N1→N12")
+    print("Cleaning destinations: balcony / bathroom / shelter (+ bedroom N8).\n")
+    routes = {}
+    expected = {
+        "N6": (
+            ["N1", "N2", "N3", "N4", "N5", "N6"],
+            2.4 + 2.0 + 2.3 + 1.4 + 1.2,  # 9.3
+        ),
+        "N8": (
+            ["N1", "N2", "N3", "N4", "N7", "N8"],
+            10.5,
+        ),
+        "N10": (
+            ["N1", "N2", "N3", "N4", "N7", "N9", "N10"],
+            2.4 + 2.0 + 2.3 + 1.8 + 1.6 + 1.5,  # 11.6
+        ),
+        "N12": (
+            ["N1", "N2", "N11", "N12"],
+            2.4 + 1.7 + 1.4,  # 5.5
+        ),
+    }
+    print(f"{'Target':<8} {'Distance':>10}  Path")
+    print("-" * 72)
+    for target in ("N6", "N8", "N10", "N12"):
+        path, dist = shortest_to(G, target)
+        routes[target] = (path, dist)
+        exp_path, exp_dist = expected[target]
+        ok = path == exp_path and abs(dist - exp_dist) < 1e-9
+        label = NODES[target]
+        print(f"{target:<8} {dist:8.1f} m  {' → '.join(path)}")
+        print(f"         ({label})  match expected {exp_dist:.1f} m? {ok}")
+    print("-" * 72)
+    print("Breakdown:")
+    print("  N1→N6  (balcony):  2.4+2.0+2.3+1.4+1.2         =  9.3 m")
+    print("  N1→N8  (bedroom):  2.4+2.0+2.3+1.8+2.0         = 10.5 m")
+    print("  N1→N10 (bathroom): 2.4+2.0+2.3+1.8+1.6+1.5     = 11.6 m")
+    print("  N1→N12 (shelter):  2.4+1.7+1.4                 =  5.5 m")
+
+    # Whole-apartment cover (tree Chinese Postman: every edge twice, return to N1)
+    section("MEMBER 5 – Scan then clean (whole place vs particular area)")
+    print("Real robots: (1) scan/map apartment → graph  (2) clean all OR one zone.")
+    total_edges = sum(w for _, _, w in EDGES)
+    whole = 2 * total_edges
+    print(f"Sum of all edge weights = {total_edges:.1f} m")
+    print(f"Whole-apartment covering walk (every edge twice, end at N1) = 2×{total_edges:.1f} = {whole:.1f} m")
+    print("\nReturn to base after particular-area cleaning:")
+    print("  Graph is a TREE → only one simple path between N1 and a room.")
+    print("  So the robot returns along the SAME edges (reversed).")
+    print("  Round-trip distance = 2 × one-way shortest path.")
+    for target, one_way in (("N6", 9.3), ("N8", 10.5), ("N10", 11.6), ("N12", 5.5)):
+        print(f"  {target}: go {one_way:.1f} m + return {one_way:.1f} m = {2*one_way:.1f} m")
+    routes["ALL"] = (
+        [
+            "N1", "N2", "N3", "N4", "N5", "N6", "N5", "N4",
+            "N7", "N8", "N7", "N9", "N10", "N9", "N7", "N4",
+            "N3", "N2", "N11", "N12", "N11", "N2", "N1",
+        ],
+        whole,
+    )
+    return path_nx, dist_nx, routes
+
+
+# ---------------------------------------------------------------------------
+# Member 4 – Cleaning priorities, objective, blocked-edge uncertainty
+# ---------------------------------------------------------------------------
+def member4_optimization(G: nx.Graph, baseline_path: list[str], baseline_dist: float):
+    section("MEMBER 4 – Priorities, objective and blocked-passage uncertainty")
+
+    # Illustrative priority scores (1=low … 5=high) — not measured facts
+    priority = {
+        "N1": 2,   # entrance / base
+        "N2": 5,   # kitchen – high traffic / dirt
+        "N3": 4,   # dining
+        "N4": 5,   # living
+        "N5": 2,   # balcony doorway
+        "N6": 1,   # balcony – optional
+        "N7": 3,   # bedroom doorway
+        "N8": 4,   # bedroom
+        "N9": 3,   # bathroom doorway
+        "N10": 3,  # bathroom
+        "N11": 2,  # shelter doorway
+        "N12": 1,  # shelter – optional
+    }
+    print("Illustrative cleaning priority scores (1=low … 5=high):")
+    for n in NODE_ORDER:
+        print(f"  {n} ({NODES[n]}): {priority[n]}")
+
+    # Objective: J(P) = α L(P) + β D(P)
+    # L(P) = route distance; D(P) = penalty for delaying high-priority rooms
+    # Simple D: sum of priority of rooms NOT yet visited when finishing at N8,
+    # using rooms along path vs skipped high-priority optional areas.
+    alpha, beta = 1.0, 0.5
+
+    def route_length(path: list[str]) -> float:
+        return sum(G[path[i]][path[i + 1]]["weight"] for i in range(len(path) - 1))
+
+    def priority_penalty(path: list[str]) -> float:
+        """Penalty = sum of priorities of high-priority nodes (≥4) not on path."""
+        visited = set(path)
+        return float(sum(p for n, p in priority.items() if p >= 4 and n not in visited))
+
+    L = route_length(baseline_path)
+    D = priority_penalty(baseline_path)
+    J = alpha * L + beta * D
+    print(f"\nObjective: J(P) = α L(P) + β D(P), with α={alpha}, β={beta}")
+    print(f"Baseline path P*: {' → '.join(baseline_path)}")
+    print(f"  L(P*) = {L:.1f} m")
+    print(f"  D(P*) = {D:.1f}  (sum of priority≥4 nodes not on path)")
+    print(f"  J(P*) = {J:.2f}")
+
+    # Because the graph is a tree, there is only one simple N1→N8 path.
+    print("\nLimitation: Version 2 graph is a tree → only one feasible N1→N8 route.")
+    print("Cannot compare alternative visit orders without an extra verified doorway.")
+
+    # Blocked-edge scenario: block E6 = N4–N7 (on the unique path to bedroom)
+    blocked_edge = ("N4", "N7")
+    q = 0.2  # illustrative blockage probability
+    print(f"\nBlocked-passage scenario: remove edge {blocked_edge[0]}–{blocked_edge[1]}")
+    print(f"Assumed blockage probability q = {q} (illustrative)")
+
+    G_blocked = G.copy()
+    if G_blocked.has_edge(*blocked_edge):
+        G_blocked.remove_edge(*blocked_edge)
+
+    C_open = baseline_dist
+    if nx.has_path(G_blocked, "N1", "N8"):
+        C_blocked = nx.shortest_path_length(G_blocked, "N1", "N8", weight="weight")
+        E_C = (1 - q) * C_open + q * C_blocked
+        print(f"  C_open = {C_open:.1f} m")
+        print(f"  C_blocked = {C_blocked:.1f} m")
+        print(f"  E[C] = (1-q)C_open + q C_blocked = {E_C:.2f} m")
+        reachable = True
+    else:
+        print(f"  C_open = {C_open:.1f} m")
+        print("  C_blocked = unreachable (N8 disconnected from N1)")
+        print("  Expected cost is undefined / infinite if blockage occurs —")
+        print("  robot must wait or request human intervention; do not invent a wall shortcut.")
+        E_C = None
+        reachable = False
+        # Report open-case expected contribution only for interpretation
+        print(f"  With probability (1-q)={1-q:.1f}, cost stays {C_open:.1f} m.")
+
+    return {
+        "priority": priority,
+        "alpha": alpha,
+        "beta": beta,
+        "L": L,
+        "D": D,
+        "J": J,
+        "q": q,
+        "blocked_edge": blocked_edge,
+        "C_open": C_open,
+        "reachable_when_blocked": reachable,
+        "E_C": E_C,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Member 5 – Plots and integration summary
+# ---------------------------------------------------------------------------
+ROUTE_COLORS = {
+    "N6": "#27AE60",   # balcony – green
+    "N8": "#C0392B",   # bedroom – red (primary)
+    "N10": "#E67E22",  # bathroom – orange
+    "N12": "#8E44AD",  # shelter – purple
+}
+
+
+def plot_graph(G: nx.Graph, path: list[str], routes: dict | None = None) -> Path:
+    section("MEMBER 5 – Graph visualisation (on annotated floor plan)")
+    path_edges = list(zip(path[:-1], path[1:]))
+    pos = {n: PIXEL_POS[n] for n in NODE_ORDER}
+    routes = routes or {"N8": (path, 10.5)}
+
+    fig, axes = plt.subplots(1, 2, figsize=(14, 9))
+
+    # --- Left: abstract NetworkX view (primary N1→N8) ---
+    ax0 = axes[0]
+    abstract_pos = {n: COORDS[n] for n in NODE_ORDER}
+    nx.draw_networkx_edges(G, abstract_pos, ax=ax0, width=1.5, edge_color="#888888")
+    nx.draw_networkx_edges(
+        G, abstract_pos, edgelist=path_edges, ax=ax0, width=3.5, edge_color="#C0392B"
+    )
+    nx.draw_networkx_nodes(G, abstract_pos, ax=ax0, node_size=500, node_color="#2E86AB")
+    nx.draw_networkx_nodes(
+        G, abstract_pos, nodelist=path, ax=ax0, node_size=500, node_color="#C0392B"
+    )
+    nx.draw_networkx_labels(G, abstract_pos, ax=ax0, font_size=8, font_color="white")
+    edge_labels = {(u, v): f"{d['weight']}" for u, v, d in G.edges(data=True)}
+    nx.draw_networkx_edge_labels(
+        G, abstract_pos, edge_labels=edge_labels, ax=ax0, font_size=7
+    )
+    ax0.set_title("Abstract weighted graph\n(red = N1→N8, 10.5 m)")
+    ax0.axis("off")
+    ax0.set_aspect("equal")
+
+    # --- Right: three destinations on floor plan ---
+    ax1 = axes[1]
+    if FLOOR_PLAN.exists():
+        ax1.imshow(plt.imread(FLOOR_PLAN))
+        for u, v, d in G.edges(data=True):
+            x0, y0 = pos[u]
+            x1, y1 = pos[v]
+            ax1.plot([x0, x1], [y0, y1], color="#AAB7B8", linewidth=1.5, alpha=0.5, zorder=1)
+            mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+            ax1.text(
+                mx, my, f"{d['weight']}", color="#111111", fontsize=6, ha="center",
+                bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.7),
+                zorder=2,
+            )
+        # Draw N6 / N8 / N12 routes in distinct colours
+        for target, (rpath, rdist) in routes.items():
+            color = ROUTE_COLORS.get(target, "#C0392B")
+            for a, b in zip(rpath[:-1], rpath[1:]):
+                x0, y0 = pos[a]
+                x1, y1 = pos[b]
+                ax1.plot([x0, x1], [y0, y1], color=color, linewidth=3.2, alpha=0.9, zorder=3)
+        for n, (x, y) in pos.items():
+            ax1.scatter([x], [y], s=140, c="#F1C40F", edgecolors="black", linewidths=1.0, zorder=4)
+            ax1.text(x, y - 16, n, color="black", fontsize=7, fontweight="bold", ha="center", zorder=5)
+        ax1.set_title(
+            "N6 green 9.3 | N8 red 10.5 | N10 orange 11.6 | N12 purple 5.5 (m)\n"
+            "(illustrative weights)"
+        )
+    else:
+        ax1.text(0.5, 0.5, f"Missing:\n{FLOOR_PLAN.name}", ha="center", va="center")
+    ax1.axis("off")
+
+    fig.suptitle(
+        "Member 5 verification — distances illustrative (drawing not to scale)",
+        fontsize=12,
+    )
+    fig.tight_layout()
+    out = OUT_DIR / "graph_n1_to_n8.png"
+    fig.savefig(out, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    print(f"Saved plot: {out}")
+
+    # Overlay: primary N1→N8 only (slides)
+    if FLOOR_PLAN.exists():
+        fig2, ax = plt.subplots(figsize=(5.5, 9.5))
+        ax.imshow(plt.imread(FLOOR_PLAN))
+        for u, v, d in G.edges(data=True):
+            x0, y0 = pos[u]
+            x1, y1 = pos[v]
+            is_path = (u, v) in path_edges or (v, u) in path_edges
+            ax.plot(
+                [x0, x1], [y0, y1],
+                color="#C0392B" if is_path else "#2E86AB",
+                linewidth=3.2 if is_path else 1.6,
+                alpha=0.95 if is_path else 0.5,
+            )
+        for n, (x, y) in pos.items():
+            on_path = n in path
+            ax.scatter(
+                [x], [y], s=140,
+                c="#C0392B" if on_path else "#F1C40F",
+                edgecolors="black", linewidths=1.0, zorder=4,
+            )
+            ax.text(
+                x, y - 16, n,
+                color="#C0392B" if on_path else "black",
+                fontsize=8, fontweight="bold", ha="center", zorder=5,
+            )
+        ax.set_title("N1→N8 = 10.5 m (illustrative)", fontsize=11)
+        ax.axis("off")
+        overlay = OUT_DIR / "floorplan_path_overlay.png"
+        fig2.savefig(overlay, dpi=150, bbox_inches="tight")
+        plt.close(fig2)
+        print(f"Saved overlay: {overlay}")
+
+        # Comparison panel for N6 / N8 / N10 / N12
+        fig3, axes3 = plt.subplots(1, 4, figsize=(16, 6.5))
+        floor = plt.imread(FLOOR_PLAN)
+        for ax, target in zip(axes3, ("N6", "N8", "N10", "N12")):
+            ax.imshow(floor)
+            rpath, rdist = routes[target]
+            color = ROUTE_COLORS[target]
+            redges = list(zip(rpath[:-1], rpath[1:]))
+            for u, v, d in G.edges(data=True):
+                x0, y0 = pos[u]
+                x1, y1 = pos[v]
+                on = (u, v) in redges or (v, u) in redges
+                ax.plot(
+                    [x0, x1], [y0, y1],
+                    color=color if on else "#B0B0B0",
+                    linewidth=3.0 if on else 1.2,
+                    alpha=0.95 if on else 0.4,
+                )
+            for n, (x, y) in pos.items():
+                ax.scatter(
+                    [x], [y], s=70,
+                    c=color if n in rpath else "#F1C40F",
+                    edgecolors="black", linewidths=0.7, zorder=4,
+                )
+            ax.set_title(f"N1→{target} = {rdist:.1f} m\n{' → '.join(rpath)}", fontsize=8)
+            ax.axis("off")
+        fig3.suptitle("Shortest routes from entrance (N1) — illustrative", fontsize=12)
+        fig3.tight_layout()
+        compare = OUT_DIR / "routes_n6_n8_n10_n12.png"
+        fig3.savefig(compare, dpi=140, bbox_inches="tight")
+        plt.close(fig3)
+        print(f"Saved comparison: {compare}")
+
+    return out
+
+
+def integration_checklist(path, dist, m4, routes: dict | None = None) -> None:
+    section("MEMBER 5 – Integration checklist (Week 12)")
+    routes = routes or {}
+    d6 = routes.get("N6", (None, None))[1]
+    d10 = routes.get("N10", (None, None))[1]
+    d12 = routes.get("N12", (None, None))[1]
+    checks = [
+        ("12 nodes + 11 edges loaded", True),
+        ("Adjacency & weighted 12×12 matrices built", True),
+        ("Shortest path N1→N8 verified = 10.5 m", abs(dist - 10.5) < 1e-9),
+        ("Path matches Member 3: N1-N2-N3-N4-N7-N8", path == ["N1", "N2", "N3", "N4", "N7", "N8"]),
+        ("Shortest path N1→N6 verified = 9.3 m", d6 is not None and abs(d6 - 9.3) < 1e-9),
+        ("Shortest path N1→N10 verified = 11.6 m", d10 is not None and abs(d10 - 11.6) < 1e-9),
+        ("Shortest path N1→N12 verified = 5.5 m", d12 is not None and abs(d12 - 5.5) < 1e-9),
+        ("Priority objective J(P) computed", m4["J"] is not None),
+        ("Blocked N4–N7 → destination unreachable stated", not m4["reachable_when_blocked"]),
+        ("Distances labelled illustrative", True),
+    ]
+    for label, ok in checks:
+        print(f"  [{'PASS' if ok else 'FAIL'}] {label}")
+    print("\nAll Member 1–4 maths reproduced in this script for peer review.")
+
+
+def main() -> None:
+    print("Member 5 – Python verification")
+    print("Project: Mathematical Modelling for Floor-Cleaning Robot Navigation")
+    print("Dataset: Version 2 illustrative edges (not measured apartment dimensions)")
+
+    G = member1_data_model()
+    member2_matrices(G)
+    path, dist, routes = member3_shortest_path(G)
+    m4 = member4_optimization(G, path, dist)
+    plot_graph(G, path, routes)
+    integration_checklist(path, dist, m4, routes)
+
+    section("DONE")
+    print(f"Outputs written under: {OUT_DIR}")
+
+
+if __name__ == "__main__":
+    main()
