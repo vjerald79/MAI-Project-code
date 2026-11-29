@@ -12,6 +12,21 @@ __pycache__/
 .idea/
 .vscode/
 
-# Local outputs that can be regenerated (keep key images if desired)
-# Uncomment next line if you do not want to commit generated plots:
-# outputs/
+# Presentation / guides / PPT (not for GitHub)
+*.pptx
+*Presentation*
+*Guide*
+*Guides*
+*Slide_Notes*
+*How_To_Demo*
+Week12_One_Page_Written_Summary.docx
+Math_AI_Week12_Summary_and_Member_Guides.docx
+Member5_*
+
+# Scripts that only prepare PPT / one-page summary
+create_presentation.py
+create_one_page_summary.py
+
+# Optional debug / test HTML
+outputs/test_map_only.html
+outputs/node_cluster_debug.png

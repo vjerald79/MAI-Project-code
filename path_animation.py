@@ -1,5 +1,5 @@
 """
-Member 5 – Animated robot moving along N1 → N8 on the annotated floor plan.
+Python Animated robot moving along N1 → N8 on the annotated floor plan.
 
 Creates:
   outputs/robot_path_animation.gif   (for PowerPoint / report)
@@ -7,7 +7,7 @@ Creates:
 
 Run:
   source .venv/bin/activate
-  python member5_path_animation.py
+  python path_animation.py
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ OUT = ROOT / "outputs"
 OUT.mkdir(exist_ok=True)
 FLOOR_PLAN = ROOT / "One_Sophia_Type1H1_Annotated_Node_Map_v2.png"
 
-# Pixel centres on the annotated map (same as member5_verification.py)
+# Pixel centres on the annotated map (same as verification.py)
 PIXEL_POS = {
     "N1": (248.0, 828.0),
     "N2": (92.0, 628.0),
@@ -282,7 +282,7 @@ def build_html(frames_data):
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<title>Member 5 – Scan then Clean Demo</title>
+<title>Scan then Clean Demo</title>
 <style>
   body {{
     margin: 0; font-family: system-ui, sans-serif; background: #f4f6f8;
@@ -320,7 +320,7 @@ def build_html(frames_data):
 </style>
 </head>
 <body>
-  <h1>Member 5 — Real robot workflow on our graph</h1>
+  <h1>Real robot workflow on our graph</h1>
   <p class="sub">
     Phase 1: robot <b>scans</b> and builds the navigation graph.<br/>
     Phase 2: choose <b>whole apartment</b> or a <b>particular area</b> to clean.
@@ -628,7 +628,7 @@ if (img.complete && img.naturalWidth > 0) {{
 
 
 def main():
-    print("Building Member 5 scan-then-clean demo…")
+    print("Building scan-then-clean demo…")
     gif_path, frames = build_gif()
     build_html(frames)
     print("\nDone.")

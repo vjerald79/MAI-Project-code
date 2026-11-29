@@ -1,5 +1,5 @@
 """
-Member 5 – Python verification and integration
+Python verification and integration
 Mathematical Modelling for Floor-Cleaning Robot Navigation and Route Optimization
 
 Reproduces and checks mathematics from Members 1–4 using Version 2
@@ -236,8 +236,8 @@ def member3_shortest_path(G: nx.Graph):
     print(f"NetworkX distance:       {dist_nx:.1f} m")
     print(f"Match Member 3 expected 10.5? {abs(dist_nx - 10.5) < 1e-9}")
 
-    # Extra Member 5 checks: balcony, bathroom, shelter
-    section("MEMBER 5 EXTRA – Shortest paths N1→N6, N1→N10, N1→N12")
+    # Extra Python verification checks: balcony, bathroom, shelter
+    section("EXTRA – Shortest paths N1→N6, N1→N10, N1→N12")
     print("Cleaning destinations: balcony / bathroom / shelter (+ bedroom N8).\n")
     routes = {}
     expected = {
@@ -276,7 +276,7 @@ def member3_shortest_path(G: nx.Graph):
     print("  N1→N12 (shelter):  2.4+1.7+1.4                 =  5.5 m")
 
     # Whole-apartment cover (tree Chinese Postman: every edge twice, return to N1)
-    section("MEMBER 5 – Scan then clean (whole place vs particular area)")
+    section("Scan then clean (whole place vs particular area)")
     print("Real robots: (1) scan/map apartment → graph  (2) clean all OR one zone.")
     total_edges = sum(w for _, _, w in EDGES)
     whole = 2 * total_edges
@@ -395,7 +395,7 @@ def member4_optimization(G: nx.Graph, baseline_path: list[str], baseline_dist: f
 
 
 # ---------------------------------------------------------------------------
-# Member 5 – Plots and integration summary
+# Python Plots and integration summary
 # ---------------------------------------------------------------------------
 ROUTE_COLORS = {
     "N6": "#27AE60",   # balcony – green
@@ -406,7 +406,7 @@ ROUTE_COLORS = {
 
 
 def plot_graph(G: nx.Graph, path: list[str], routes: dict | None = None) -> Path:
-    section("MEMBER 5 – Graph visualisation (on annotated floor plan)")
+    section("Graph visualisation (on annotated floor plan)")
     path_edges = list(zip(path[:-1], path[1:]))
     pos = {n: PIXEL_POS[n] for n in NODE_ORDER}
     routes = routes or {"N8": (path, 10.5)}
@@ -466,7 +466,7 @@ def plot_graph(G: nx.Graph, path: list[str], routes: dict | None = None) -> Path
     ax1.axis("off")
 
     fig.suptitle(
-        "Member 5 verification — distances illustrative (drawing not to scale)",
+        "Python verification — distances illustrative (drawing not to scale)",
         fontsize=12,
     )
     fig.tight_layout()
@@ -545,7 +545,7 @@ def plot_graph(G: nx.Graph, path: list[str], routes: dict | None = None) -> Path
 
 
 def integration_checklist(path, dist, m4, routes: dict | None = None) -> None:
-    section("MEMBER 5 – Integration checklist (Week 12)")
+    section("Integration checklist (Week 12)")
     routes = routes or {}
     d6 = routes.get("N6", (None, None))[1]
     d10 = routes.get("N10", (None, None))[1]
@@ -568,7 +568,7 @@ def integration_checklist(path, dist, m4, routes: dict | None = None) -> None:
 
 
 def main() -> None:
-    print("Member 5 – Python verification")
+    print("Python verification")
     print("Project: Mathematical Modelling for Floor-Cleaning Robot Navigation")
     print("Dataset: Version 2 illustrative edges (not measured apartment dimensions)")
 

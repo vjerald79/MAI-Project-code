@@ -3,7 +3,7 @@
 **Course:** Mathematics for AI (SUTD) — Group Project (Week 12)  
 **Case study:** One Sophia Type 1H1 one-bedroom apartment (illustrative distances)
 
-This repository models apartment navigation as a weighted graph \(G=(V,E)\), verifies shortest-path and matrix calculations in Python, and includes Member 5’s graphic robot demo (scan → clean whole place / particular area → return to base).
+This repository models apartment navigation as a weighted graph \(G=(V,E)\), verifies shortest-path and matrix calculations in Python, and includes a graphic robot demo (scan → clean whole place / particular area → return to base).
 
 ---
 
@@ -22,15 +22,15 @@ This repository models apartment navigation as a weighted graph \(G=(V,E)\), ver
 
 ---
 
-## Member contributions (20% each)
+## Group contributions (20% each)
 
-| Member | Role | % |
-|--------|------|---|
-| 1 | Floor plan, nodes, edge validation | 20% |
-| 2 | Vectors, Euclidean distance, adjacency & weighted matrices | 20% |
-| 3 | Graph theory & Dijkstra (N1→N8) | 20% |
-| 4 | Cleaning priorities, objective, blocked-passage uncertainty | 20% |
-| 5 | Python verification, **graphic representation**, integration | 20% |
+| Role | Focus | % |
+|------|--------|---|
+| Floor plan & data model | Nodes, edges, annotated plan | 20% |
+| Linear algebra & distance | Vectors, Euclidean norms, matrices | 20% |
+| Graph theory & shortest paths | Dijkstra N1→N8 | 20% |
+| Optimization & uncertainty | Priorities, blocked edge | 20% |
+| Python verification & graphics | Code checks, plots, animation demo | 20% |
 
 ---
 
@@ -38,41 +38,35 @@ This repository models apartment navigation as a weighted graph \(G=(V,E)\), ver
 
 | File / folder | Description |
 |---------------|-------------|
-| `member5_verification.py` | Verifies Members 1–4 maths (NetworkX + NumPy + plots) |
-| `member5_path_animation.py` | Builds interactive HTML / GIF path animation |
-| `run_member5_demo.py` | One-command live demo launcher |
-| `create_presentation.py` | Builds Member 5 PowerPoint slides |
-| `create_one_page_summary.py` | Builds Week 12 one-page Word summary |
+| `verification.py` | Verifies graph maths (NetworkX + NumPy + plots) |
+| `path_animation.py` | Builds interactive HTML / GIF path animation |
+| `run_demo.py` | One-command live demo launcher |
 | `One_Sophia_Type1H1_Annotated_Node_Map_v2.png` | Annotated floor-plan node map |
 | `outputs/` | Generated plots, animation HTML/GIF |
-| `Week12_One_Page_Written_Summary.docx` | One-page written summary |
-| `Member5_Python_Verification_Slides.pptx` | Member 5 slides |
 | `requirements.txt` | Python dependencies |
+
+Presentation guides, PPT files, and PPT-builder scripts are kept locally and listed in `.gitignore` (not pushed to GitHub).
 
 ---
 
 ## Setup
 
 ```bash
-# Clone (replace with your repo URL)
-git clone https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git
-cd <YOUR_REPO>
+git clone https://github.com/vjerald79/MAI-Project-code.git
+cd MAI-Project-code
 
-# Create virtual environment
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-
-# Install dependencies
 pip install -r requirements.txt
 ```
 
 ---
 
-## Run Member 5 verification
+## Run verification
 
 ```bash
 source .venv/bin/activate
-python member5_verification.py
+python verification.py
 ```
 
 Expected key results:
@@ -88,13 +82,13 @@ Expected key results:
 
 ```bash
 source .venv/bin/activate
-python run_member5_demo.py
+python run_demo.py
 ```
 
-Or open directly:
+Or:
 
 ```bash
-python member5_path_animation.py
+python path_animation.py
 open outputs/robot_path_animation.html
 ```
 
@@ -102,7 +96,7 @@ Demo flow:
 1. **Start Scan** — build the navigation graph  
 2. Choose **Whole place** or a **particular area** (N6 / N8 / N10 / N12)  
 3. Robot goes, then **returns to N1** on the same path (tree)  
-4. Use **Pause / Resume / Restart**
+4. Use **Pause / Resume / Restart** (runs once, then stops)
 
 ---
 
@@ -112,12 +106,10 @@ Demo flow:
 - **numpy** — adjacency and weighted matrices  
 - **matplotlib** — plots and overlays  
 - **Pillow** — GIF animation  
-- **python-pptx / python-docx** — slides and one-page summary generation  
 
 ---
 
-## Notes for submission
+## Notes
 
 - Label all distances and probabilities as **illustrative**.  
-- Member 3’s hand calculation (N1→N8 = 10.5 m) is independently verified in Python.  
-- Add group member names to `Week12_One_Page_Written_Summary.docx` before submission.
+- Hand calculation N1→N8 = 10.5 m is independently verified in Python.

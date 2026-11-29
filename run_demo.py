@@ -1,5 +1,5 @@
 """
-Member 5 – One-command demo for class presentation.
+Python One-command demo for class presentation.
 
 What it does:
   1) Runs the Python calculations (Members 1–4 maths verified)
@@ -8,7 +8,7 @@ What it does:
 
 How to run (in Terminal, from this folder):
   source .venv/bin/activate
-  python run_member5_demo.py
+  python run_demo.py
 """
 
 from __future__ import annotations
@@ -37,13 +37,13 @@ def run(script: str) -> None:
 
 
 def main() -> None:
-    print("MEMBER 5 LIVE DEMO")
+    print("ROBOT NAVIGATION LIVE DEMO")
     print("1) Python calculation verification")
     print("2) Rebuild path animation")
     print("3) Open browser demo (Pause / Resume / Restart)")
 
-    run("member5_verification.py")
-    run("member5_path_animation.py")
+    run("verification.py")
+    run("path_animation.py")
 
     html = ROOT / "outputs" / "robot_path_animation.html"
     print("\n" + "=" * 72)
