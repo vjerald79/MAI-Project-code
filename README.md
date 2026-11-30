@@ -97,6 +97,8 @@ Demo flow:
 3. Robot goes, then **returns to N1** on the same path (tree)  
 4. Use **Pause / Resume / Restart** (runs once, then stops)
 
+For class, prefer the **HTML live demo**. The GIF is a small one-way N1→N8 preview for slides.
+
 ---
 
 ## Core libraries

@@ -121,11 +121,14 @@ ROUTES = {
 
 # Scan discovery order (approx. Dijkstra settlement from N1)
 SCAN_ORDER = ["N1", "N2", "N11", "N3", "N12", "N4", "N5", "N7", "N6", "N9", "N8", "N10"]
-# GIF uses bedroom route (Member 3 primary); HTML can switch destinations
-PATH = ROUTES["N8"]["path"]
-WEIGHTS = ROUTES["N8"]["weights"]
-FRAMES_PER_EDGE = 24
-PAUSE_AT_NODE = 6
+# GIF: short one-way bedroom path only (small file for slides).
+# HTML demo still supports whole place + round trips.
+_GIF_PATH = ["N1", "N2", "N3", "N4", "N7", "N8"]
+_GIF_WEIGHTS = [2.4, 2.0, 2.3, 1.8, 2.0]
+PATH = _GIF_PATH
+WEIGHTS = _GIF_WEIGHTS
+FRAMES_PER_EDGE = 8   # fewer frames → smaller GIF
+PAUSE_AT_NODE = 2
 
 
 def interpolate_path(path: list[str], frames_per_edge: int, pause: int):
@@ -157,7 +160,7 @@ def build_gif():
     floor = np.array(Image.open(FLOOR_PLAN).convert("RGB"))
     frames_data = interpolate_path(PATH, FRAMES_PER_EDGE, PAUSE_AT_NODE)
 
-    fig, ax = plt.subplots(figsize=(5.2, 9.2))
+    fig, ax = plt.subplots(figsize=(3.2, 5.6))  # smaller canvas for PPT
     ax.imshow(floor)
     ax.axis("off")
 
@@ -239,9 +242,11 @@ def build_gif():
     )
 
     gif_path = OUT / "robot_path_animation.gif"
-    anim.save(gif_path, writer=animation.PillowWriter(fps=20))
+    anim.save(gif_path, writer=animation.PillowWriter(fps=10))
     plt.close(fig)
-    print(f"Saved GIF: {gif_path}")
+    size_mb = gif_path.stat().st_size / (1024 * 1024)
+    print(f"Saved GIF: {gif_path} ({size_mb:.2f} MB)")
+    print("Tip: for class, prefer the HTML demo (lighter, Pause/Resume/Restart).")
     return gif_path, frames_data
 
 

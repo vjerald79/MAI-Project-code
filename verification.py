@@ -452,16 +452,17 @@ def plot_graph(G: nx.Graph, path: list[str], routes: dict | None = None) -> Path
                 bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.7),
                 zorder=2,
             )
-        # Draw N6 / N8 / N12 routes in distinct colours
-        for target, (rpath, rdist) in routes.items():
-            color = ROUTE_COLORS.get(target, "#C0392B")
+        # Draw only particular-area routes (skip ALL — it covers every edge in default red)
+        for target in ("N6", "N8", "N10", "N12"):
+            rpath, rdist = routes[target]
+            color = ROUTE_COLORS[target]
             for a, b in zip(rpath[:-1], rpath[1:]):
                 x0, y0 = pos[a]
                 x1, y1 = pos[b]
                 ax1.plot([x0, x1], [y0, y1], color=color, linewidth=3.2, alpha=0.9, zorder=3)
+        # Dots only — floor plan image already has N1–N12 labels
         for n, (x, y) in pos.items():
             ax1.scatter([x], [y], s=140, c="#F1C40F", edgecolors="black", linewidths=1.0, zorder=4)
-            ax1.text(x, y - 16, n, color="black", fontsize=7, fontweight="bold", ha="center", zorder=5)
         ax1.set_title(
             "N6 green 9.3 | N8 red 10.5 | N10 orange 11.6 | N12 purple 5.5 (m)\n"
             "(illustrative weights)"
@@ -501,11 +502,7 @@ def plot_graph(G: nx.Graph, path: list[str], routes: dict | None = None) -> Path
                 c="#C0392B" if on_path else "#F1C40F",
                 edgecolors="black", linewidths=1.0, zorder=4,
             )
-            ax.text(
-                x, y - 16, n,
-                color="#C0392B" if on_path else "black",
-                fontsize=8, fontweight="bold", ha="center", zorder=5,
-            )
+            # No text labels — floor plan already shows N1–N12
         ax.set_title("N1→N8 = 10.5 m (illustrative)", fontsize=11)
         ax.axis("off")
         overlay = OUT_DIR / "floorplan_path_overlay.png"
