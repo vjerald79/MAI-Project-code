@@ -1,6 +1,6 @@
 # Mathematical Modelling for Floor-Cleaning Robot Navigation
 
-**Course:** Mathematics for AI (SUTD) — Group Project (Week 12)  
+**Course:** Mathematics for AI (SUTD) — Group-7 Project  
 **Case study:** One Sophia Type 1H1 one-bedroom apartment (illustrative distances)
 
 This repository models apartment navigation as a weighted graph \(G=(V,E)\), verifies shortest-path and matrix calculations in Python, and includes a graphic robot demo (scan → clean whole place / particular area → return to base).
