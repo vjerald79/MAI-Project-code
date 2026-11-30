@@ -14,11 +14,12 @@ This repository models apartment navigation as a weighted graph \(G=(V,E)\), ver
 | Nodes \|V\| | 12 (N1 entrance … N12 shelter) |
 | Edges \|E\| | 11 undirected weighted edges (Version 2) |
 | Graph type | Connected **tree** (one simple path between any pair) |
-| Primary example | **N1 → N8 = 10.5 m** (bedroom) |
-| Other routes | N6=9.3 m · N10=11.6 m · N12=5.5 m |
+| Primary walking path | **N1 → N8 = 10.5 m** (bedroom) |
+| Other walking routes | N6=9.3 m · N10=11.6 m · N12=5.5 m |
 | Whole apartment | Cover every edge twice → **38.6 m** (returns to N1) |
+| Straight-line (map coords) | Origin at N1, **132 px/m**; N1–N8 ≈ **4.52 m**, N1–N12 ≈ **1.23 m** |
 
-> Edge lengths are **illustrative assumptions**, not measured apartment dimensions. The floor-plan drawing is not to scale.
+> Edge lengths and map-scale distances are **illustrative assumptions**, not measured apartment dimensions. The floor-plan drawing is not to scale. Straight-line distance ≠ corridor travel distance.
 
 ---
 
@@ -70,11 +71,9 @@ python verification.py
 ```
 
 Expected key results:
-- N1→N8 = **10.5 m**
-- N1→N6 = **9.3 m**
-- N1→N10 = **11.6 m**
-- N1→N12 = **5.5 m**
+- Walking: N1→N8 = **10.5 m** · N1→N6 = **9.3 m** · N1→N10 = **11.6 m** · N1→N12 = **5.5 m**
 - Whole-apartment covering walk = **38.6 m**
+- Straight-line (origin N1, 132 px/m): N1–N8 ≈ **4.52 m** · N1–N12 ≈ **1.23 m**
 
 ---
 

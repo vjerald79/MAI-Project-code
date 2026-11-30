@@ -58,8 +58,8 @@ PIXEL_POS = {
 # Illustrative coordinates (m) for Euclidean examples.
 # Derived from map pixels with an ASSUMED scale so layout matches the annotated plan.
 # NOT surveyed apartment dimensions — drawing is not to scale.
-# Member 2 slide calibration: 132 px/m, origin at N1 (248, 828).
-# Straight-line distances then match slides (e.g. N1–N8 ≈ 4.52 m, N1–N12 ≈ 1.23 m).
+# Map calibration: 132 px/m, origin at N1 (248, 828).
+# Straight-line examples: N1–N8 ≈ 4.52 m, N1–N12 ≈ 1.23 m.
 _ASSUMED_M_PER_PX = 1 / 132
 COORDS = {
     n: ((x - 248) * _ASSUMED_M_PER_PX, (828 - y) * _ASSUMED_M_PER_PX)
@@ -127,13 +127,13 @@ def member2_matrices(G: nx.Graph) -> tuple[np.ndarray, np.ndarray]:
     print("Coordinate convention: p_i = (x_i, y_i) in metres (illustrative).")
     print(
         f"Positions: origin at N1, scale {_ASSUMED_M_PER_PX:.6f} m/px "
-        f"(= {1/_ASSUMED_M_PER_PX:.0f} px/m, Member 2 slide calibration)."
+        f"(= {1/_ASSUMED_M_PER_PX:.0f} px/m)."
     )
     print("Do NOT treat these as measured apartment dimensions.")
     print("Euclidean distance: d_ij = sqrt[(x_i-x_j)^2 + (y_i-y_j)^2]")
     print("Straight-line distance ≠ corridor travel distance through doors.\n")
 
-    # Worked Euclidean examples (Member 2 slide pairs)
+    # Worked Euclidean examples (map-calibrated pairs)
     for a, b in [("N1", "N8"), ("N1", "N12")]:
         d = euclidean(a, b)
         print(f"  Example ||p_{a} - p_{b}|| = {d:.3f} m (straight-line, illustrative)")
