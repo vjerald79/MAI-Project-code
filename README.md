@@ -70,6 +70,8 @@ source .venv/bin/activate
 python verification.py
 ```
 
+This prints results in the Terminal **and opens** `outputs/verification_report.html` — a presentation page with key results, member sections, full verification log, and plots.
+
 Expected key results:
 - Walking: N1→N8 = **10.5 m** · N1→N6 = **9.3 m** · N1→N10 = **11.6 m** · N1→N12 = **5.5 m**
 - Whole-apartment covering walk = **38.6 m**

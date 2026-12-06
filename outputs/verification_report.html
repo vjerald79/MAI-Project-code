@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Python Verification Presentation</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#555; --ok:#1e7a3a; --bad:#b00020; --card:#fff; --bg:#f4f6f8; --accent:#143c64; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--accent); color:#fff; padding:28px 24px; }
+  header h1 { margin:0 0 8px; font-size:1.5rem; }
+  header p { margin:0; opacity:.92; }
+  .pill { display:inline-block; background:#e8f1f8; color:var(--accent); padding:4px 10px;
+           border-radius:999px; font-size:.85rem; margin:8px 6px 0 0; }
+  main { max-width:1100px; margin:0 auto; padding:20px 16px 48px; }
+  section { background:var(--card); border-radius:12px; padding:18px 20px; margin:16px 0;
+             box-shadow:0 2px 10px rgba(0,0,0,.06); }
+  h2 { margin:0 0 12px; font-size:1.2rem; color:var(--accent); }
+  h3 { margin:18px 0 8px; font-size:1rem; color:var(--muted); font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:.95rem; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #e6e6e6; vertical-align:top; }
+  th { background:#eef3f8; }
+  .pass { color:var(--ok); font-weight:700; }
+  .fail { color:var(--bad); font-weight:700; }
+  .kpi { display:flex; flex-wrap:wrap; gap:10px; margin:10px 0 0; }
+  .kpi div { background:#f0f7ff; border:1px solid #d5e6f5; border-radius:10px; padding:12px 14px; min-width:150px; }
+  .kpi b { display:block; font-size:1.2rem; margin-bottom:2px; }
+  pre.terminal {
+    margin:0; padding:16px; background:#0f1720; color:#e7eef7; border-radius:10px;
+    overflow:auto; white-space:pre-wrap; word-break:break-word;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size:13.5px; line-height:1.45;
+  }
+  figure { margin:14px 0; }
+  img { max-width:100%; height:auto; border-radius:8px; border:1px solid #ddd; }
+  figcaption { color:var(--muted); font-size:.85rem; margin-top:6px; }
+  a.btn { display:inline-block; margin-top:8px; margin-right:8px; padding:8px 14px; background:#2E86AB;
+           color:#fff; text-decoration:none; border-radius:8px; font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Python Verification Presentation</h1>
+  <p>Mathematical Modelling for Floor-Cleaning Robot Navigation · Group-7</p>
+  <div>
+    <span class="pill">1 Budhi</span>
+    <span class="pill">2 Edwin</span>
+    <span class="pill">3 Carl</span>
+    <span class="pill">4 Josh</span>
+    <span class="pill">5 Jerald</span>
+  </div>
+</header>
+<main>
+
+<section>
+  <h2>Key results</h2>
+  <div class="kpi">
+    <div><b>10.5 m</b>N1→N8 walking path</div>
+    <div><b>4.52 m</b>N1–N8 straight-line</div>
+    <div><b>1.23 m</b>N1–N12 straight-line</div>
+    <div><b>38.6 m</b>Whole apartment cover</div>
+  </div>
+  <p style="margin:12px 0 0">Primary path: <b>N1 → N2 → N3 → N4 → N7 → N8</b></p>
+</section>
+
+<section>
+  <h2>Member 1 (Budhi) — Edges</h2>
+  <table><tr><th>Connection</th><th>Weight</th></tr><tr><td>N1–N2</td><td>2.4 m</td></tr>
+<tr><td>N2–N3</td><td>2.0 m</td></tr>
+<tr><td>N3–N4</td><td>2.3 m</td></tr>
+<tr><td>N4–N5</td><td>1.4 m</td></tr>
+<tr><td>N5–N6</td><td>1.2 m</td></tr>
+<tr><td>N4–N7</td><td>1.8 m</td></tr>
+<tr><td>N7–N8</td><td>2.0 m</td></tr>
+<tr><td>N7–N9</td><td>1.6 m</td></tr>
+<tr><td>N9–N10</td><td>1.5 m</td></tr>
+<tr><td>N2–N11</td><td>1.7 m</td></tr>
+<tr><td>N11–N12</td><td>1.4 m</td></tr>
+</table>
+  <h3>Verification log</h3>
+  <pre class="terminal">========================================================================
+MEMBER 1 (Budhi) – Floor plan data model (shared dataset)
+========================================================================
+Nodes (|V| = 12):
+  N1: Entrance / base
+  N2: Kitchen
+  N3: Dining
+  N4: Living
+  N5: Balcony doorway
+  N6: Balcony
+  N7: Bedroom doorway
+  N8: Bedroom
+  N9: Bathroom doorway
+  N10: Master bathroom
+  N11: Shelter doorway
+  N12: Household shelter
+
+Undirected edges (|E| = 11):
+  N1–N2: 2.4 m (illustrative)
+  N2–N3: 2.0 m (illustrative)
+  N3–N4: 2.3 m (illustrative)
+  N4–N5: 1.4 m (illustrative)
+  N5–N6: 1.2 m (illustrative)
+  N4–N7: 1.8 m (illustrative)
+  N7–N8: 2.0 m (illustrative)
+  N7–N9: 1.6 m (illustrative)
+  N9–N10: 1.5 m (illustrative)
+  N2–N11: 1.7 m (illustrative)
+  N11–N12: 1.4 m (illustrative)
+
+Graph checks: |V|=12, |E|=11, connected=True, tree=True
+Note: a tree has exactly one simple path between any pair of nodes.
+Annotated floor plan: One_Sophia_Type1H1_Annotated_Node_Map_v2.png (exists=True)</pre>
+</section>
+
+<section>
+  <h2>Member 2 (Edwin) — Euclidean examples</h2>
+  <table>
+    <tr><th>Pair</th><th>Straight-line</th><th>Walking</th></tr>
+    <tr><td>N1–N8</td><td><b>4.523 m</b></td><td>10.5 m</td></tr>
+    <tr><td>N1–N12</td><td><b>1.234 m</b></td><td>5.5 m</td></tr>
+  </table>
+  <h3>Verification log</h3>
+  <pre class="terminal">========================================================================
+MEMBER 2 (Edwin) – Vectors, norms and matrices
+========================================================================
+Coordinate convention: p_i = (x_i, y_i) in metres (illustrative).
+Positions: origin at N1, scale 0.007576 m/px (= 132 px/m).
+Do NOT treat these as measured apartment dimensions.
+Euclidean distance: d_ij = sqrt[(x_i-x_j)^2 + (y_i-y_j)^2]
+Straight-line distance ≠ corridor travel distance through doors.
+
+  Example ||p_N1 - p_N8|| = 4.523 m (straight-line, illustrative)
+  Example ||p_N1 - p_N12|| = 1.234 m (straight-line, illustrative)
+
+Adjacency matrix A (12×12), 1 = approved direct edge:
+[[0 1 0 0 0 0 0 0 0 0 0 0]
+ [1 0 1 0 0 0 0 0 0 0 1 0]
+ [0 1 0 1 0 0 0 0 0 0 0 0]
+ [0 0 1 0 1 0 1 0 0 0 0 0]
+ [0 0 0 1 0 1 0 0 0 0 0 0]
+ [0 0 0 0 1 0 0 0 0 0 0 0]
+ [0 0 0 1 0 0 0 1 1 0 0 0]
+ [0 0 0 0 0 0 1 0 0 0 0 0]
+ [0 0 0 0 0 0 1 0 0 1 0 0]
+ [0 0 0 0 0 0 0 0 1 0 0 0]
+ [0 1 0 0 0 0 0 0 0 0 0 1]
+ [0 0 0 0 0 0 0 0 0 0 1 0]]
+
+Weighted matrix W (∞ = no direct edge; 0 on diagonal):
+[[0.  2.4 nan nan nan nan nan nan nan nan nan nan]
+ [2.4 0.  2.  nan nan nan nan nan nan nan 1.7 nan]
+ [nan 2.  0.  2.3 nan nan nan nan nan nan nan nan]
+ [nan nan 2.3 0.  1.4 nan 1.8 nan nan nan nan nan]
+ [nan nan nan 1.4 0.  1.2 nan nan nan nan nan nan]
+ [nan nan nan nan 1.2 0.  nan nan nan nan nan nan]
+ [nan nan nan 1.8 nan nan 0.  2.  1.6 nan nan nan]
+ [nan nan nan nan nan nan 2.  0.  nan nan nan nan]
+ [nan nan nan nan nan nan 1.6 nan 0.  1.5 nan nan]
+ [nan nan nan nan nan nan nan nan 1.5 0.  nan nan]
+ [nan 1.7 nan nan nan nan nan nan nan nan 0.  1.4]
+ [nan nan nan nan nan nan nan nan nan nan 1.4 0. ]]
+(nan above stands for ∞ / no direct edge)
+
+Symmetry checks: A symmetric? True
+                 W symmetric? True
+Diagonal of A all zero? True
+Diagonal of W all zero? True
+  Check W[N1,N2] = 2.4 (expect 2.4)
+  Check W[N4,N7] = 1.8 (expect 1.8)
+  Check W[N1,N8] = inf (expect ∞, no direct edge)</pre>
+</section>
+
+<section>
+  <h2>Member 3 (Carl) — Shortest paths from N1</h2>
+  <table>
+    <tr><th>Target</th><th>Room</th><th>Path</th><th>Distance</th></tr>
+    <tr><td>N6</td><td>Balcony</td><td>N1 → N2 → N3 → N4 → N5 → N6</td><td><b>9.3 m</b></td></tr>
+<tr><td>N8</td><td>Bedroom</td><td>N1 → N2 → N3 → N4 → N7 → N8</td><td><b>10.5 m</b></td></tr>
+<tr><td>N10</td><td>Master bathroom</td><td>N1 → N2 → N3 → N4 → N7 → N9 → N10</td><td><b>11.6 m</b></td></tr>
+<tr><td>N12</td><td>Household shelter</td><td>N1 → N2 → N11 → N12</td><td><b>5.5 m</b></td></tr>
+
+  </table>
+  <h3>Verification log</h3>
+  <pre class="terminal">========================================================================
+MEMBER 3 (Carl) – Graph theory and Dijkstra (N1 → N8 + other rooms)
+========================================================================
+G = (V, E): |V|=12 navigation nodes, |E|=11 walkable connections.
+Primary example (Member 3 – Carl): N1 → N8 (bedroom)
+Expected: N1 → N2 → N3 → N4 → N7 → N8
+Expected length: 2.4+2.0+2.3+1.8+2.0 = 10.5 m
+
+Dijkstra settlement record (toward N8):
+Settled   dist(m)  Best known route / predecessor
+N1            0.0  Start
+N2            2.4  via N1
+N11           4.1  via N2
+N3            4.4  via N2
+N12           5.5  via N11
+N4            6.7  via N3
+N5            8.1  via N4
+N7            8.5  via N4
+N6            9.3  via N5
+N9           10.1  via N7
+N8           10.5  via N7
+
+Manual Dijkstra path: N1 → N2 → N3 → N4 → N7 → N8
+Manual Dijkstra distance: 10.5 m
+NetworkX path:           N1 → N2 → N3 → N4 → N7 → N8
+NetworkX distance:       10.5 m
+Match Member 3 (Carl) expected 10.5? True
+
+========================================================================
+EXTRA – Shortest paths N1→N6, N1→N10, N1→N12
+========================================================================
+Cleaning destinations: balcony / bathroom / shelter (+ bedroom N8).
+
+Target     Distance  Path
+------------------------------------------------------------------------
+N6            9.3 m  N1 → N2 → N3 → N4 → N5 → N6
+         (Balcony)  match expected 9.3 m? True
+N8           10.5 m  N1 → N2 → N3 → N4 → N7 → N8
+         (Bedroom)  match expected 10.5 m? True
+N10          11.6 m  N1 → N2 → N3 → N4 → N7 → N9 → N10
+         (Master bathroom)  match expected 11.6 m? True
+N12           5.5 m  N1 → N2 → N11 → N12
+         (Household shelter)  match expected 5.5 m? True
+------------------------------------------------------------------------
+Breakdown:
+  N1→N6  (balcony):  2.4+2.0+2.3+1.4+1.2         =  9.3 m
+  N1→N8  (bedroom):  2.4+2.0+2.3+1.8+2.0         = 10.5 m
+  N1→N10 (bathroom): 2.4+2.0+2.3+1.8+1.6+1.5     = 11.6 m
+  N1→N12 (shelter):  2.4+1.7+1.4                 =  5.5 m
+
+========================================================================
+Scan then clean (whole place vs particular area)
+========================================================================
+Real robots: (1) scan/map apartment → graph  (2) clean all OR one zone.
+Sum of all edge weights = 19.3 m
+Whole-apartment covering walk (every edge twice, end at N1) = 2×19.3 = 38.6 m
+
+Return to base after particular-area cleaning:
+  Graph is a TREE → only one simple path between N1 and a room.
+  So the robot returns along the SAME edges (reversed).
+  Round-trip distance = 2 × one-way shortest path.
+  N6: go 9.3 m + return 9.3 m = 18.6 m
+  N8: go 10.5 m + return 10.5 m = 21.0 m
+  N10: go 11.6 m + return 11.6 m = 23.2 m
+  N12: go 5.5 m + return 5.5 m = 11.0 m</pre>
+</section>
+
+<section>
+  <h2>Member 4 (Josh) — Priority &amp; blocked passage</h2>
+  <table>
+    <tr><th>Quantity</th><th>Value</th></tr>
+    <tr><td>L(P*)</td><td>10.5 m</td></tr>
+    <tr><td>D(P*)</td><td>0.0</td></tr>
+    <tr><td>J(P*) = αL + βD</td><td><b>10.50</b> (α=1.0, β=0.5)</td></tr>
+    <tr><td>Block N4–N7</td><td><b>unreachable</b></td></tr>
+  </table>
+  <h3>Verification log</h3>
+  <pre class="terminal">========================================================================
+MEMBER 4 (Josh) – Priorities, objective and blocked-passage uncertainty
+========================================================================
+Illustrative cleaning priority scores (1=low … 5=high):
+  N1 (Entrance / base): 2
+  N2 (Kitchen): 5
+  N3 (Dining): 4
+  N4 (Living): 5
+  N5 (Balcony doorway): 2
+  N6 (Balcony): 1
+  N7 (Bedroom doorway): 3
+  N8 (Bedroom): 4
+  N9 (Bathroom doorway): 3
+  N10 (Master bathroom): 3
+  N11 (Shelter doorway): 2
+  N12 (Household shelter): 1
+
+Objective: J(P) = α L(P) + β D(P), with α=1.0, β=0.5
+Baseline path P*: N1 → N2 → N3 → N4 → N7 → N8
+  L(P*) = 10.5 m
+  D(P*) = 0.0  (sum of priority≥4 nodes not on path)
+  J(P*) = 10.50
+
+Limitation: Version 2 graph is a tree → only one feasible N1→N8 route.
+Cannot compare alternative visit orders without an extra verified doorway.
+
+Blocked-passage scenario: remove edge N4–N7
+Assumed blockage probability q = 0.2 (illustrative)
+  C_open = 10.5 m
+  C_blocked = unreachable (N8 disconnected from N1)
+  Expected cost is undefined / infinite if blockage occurs —
+  robot must wait or request human intervention; do not invent a wall shortcut.
+  With probability (1-q)=0.8, cost stays 10.5 m.</pre>
+</section>
+
+<section>
+  <h2>Member 5 (Jerald) — Integration checklist</h2>
+  <table><tr><th>Status</th><th>Check</th></tr><tr><td class="pass">PASS</td><td>Member 1 (Budhi): 12 nodes + 11 edges loaded</td></tr>
+<tr><td class="pass">PASS</td><td>Member 2 (Edwin): adjacency &amp; weighted 12×12 matrices built</td></tr>
+<tr><td class="pass">PASS</td><td>Member 3 (Carl): shortest path N1→N8 verified = 10.5 m</td></tr>
+<tr><td class="pass">PASS</td><td>Member 3 (Carl): path N1-N2-N3-N4-N7-N8</td></tr>
+<tr><td class="pass">PASS</td><td>Extra: N1→N6 = 9.3 m</td></tr>
+<tr><td class="pass">PASS</td><td>Extra: N1→N10 = 11.6 m</td></tr>
+<tr><td class="pass">PASS</td><td>Extra: N1→N12 = 5.5 m</td></tr>
+<tr><td class="pass">PASS</td><td>Member 4 (Josh): priority objective J(P) computed</td></tr>
+<tr><td class="pass">PASS</td><td>Member 4 (Josh): blocked N4–N7 → unreachable stated</td></tr>
+<tr><td class="pass">PASS</td><td>Member 5 (Jerald): distances labelled illustrative</td></tr>
+</table>
+  <h3>Verification log</h3>
+  <pre class="terminal">========================================================================
+Graph visualisation (on annotated floor plan)
+========================================================================
+Saved plot: /Users/jeraldvellaiswamy/SUTD/TERM1/Matehmatics for AI/MATH-Project/outputs/graph_n1_to_n8.png
+Saved overlay: /Users/jeraldvellaiswamy/SUTD/TERM1/Matehmatics for AI/MATH-Project/outputs/floorplan_path_overlay.png
+Saved comparison: /Users/jeraldvellaiswamy/SUTD/TERM1/Matehmatics for AI/MATH-Project/outputs/routes_n6_n8_n10_n12.png
+
+========================================================================
+Integration checklist
+========================================================================
+  [PASS] Member 1 (Budhi): 12 nodes + 11 edges loaded
+  [PASS] Member 2 (Edwin): adjacency &amp; weighted 12×12 matrices built
+  [PASS] Member 3 (Carl): shortest path N1→N8 verified = 10.5 m
+  [PASS] Member 3 (Carl): path N1-N2-N3-N4-N7-N8
+  [PASS] Extra: N1→N6 = 9.3 m
+  [PASS] Extra: N1→N10 = 11.6 m
+  [PASS] Extra: N1→N12 = 5.5 m
+  [PASS] Member 4 (Josh): priority objective J(P) computed
+  [PASS] Member 4 (Josh): blocked N4–N7 → unreachable stated
+  [PASS] Member 5 (Jerald): distances labelled illustrative
+
+All Members in group maths reproduced in this script for peer review to verify.
+Members: 1 Budhi · 2 Edwin · 3 Carl · 4 Josh · 5 Jerald
+
+========================================================================
+DONE
+========================================================================
+Outputs written under: /Users/jeraldvellaiswamy/SUTD/TERM1/Matehmatics for AI/MATH-Project/outputs</pre>
+</section>
+
+<section>
+  <h2>Plots</h2>
+  <figure><img src="graph_n1_to_n8.png" alt="Abstract graph + coloured routes on floor plan"/><figcaption>Abstract graph + coloured routes on floor plan</figcaption></figure><figure><img src="floorplan_path_overlay.png" alt="N1→N8 path overlay"/><figcaption>N1→N8 path overlay</figcaption></figure><figure><img src="routes_n6_n8_n10_n12.png" alt="Comparison: N6 / N8 / N10 / N12"/><figcaption>Comparison: N6 / N8 / N10 / N12</figcaption></figure>
+  <div>
+    <a class="btn" href="robot_path_animation.html">Open moving path demo</a>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

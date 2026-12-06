@@ -9,12 +9,33 @@ All distances and priorities are ASSUMED / illustrative.
 
 from __future__ import annotations
 
+import html
 import math
+import sys
+import webbrowser
+from io import StringIO
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
+
+
+class _Tee:
+    """Write to Terminal and capture the same text for the HTML report."""
+
+    def __init__(self, *streams):
+        self.streams = streams
+
+    def write(self, data: str) -> int:
+        for s in self.streams:
+            s.write(data)
+            s.flush()
+        return len(data)
+
+    def flush(self) -> None:
+        for s in self.streams:
+            s.flush()
 
 ROOT = Path(__file__).resolve().parent
 OUT_DIR = ROOT / "outputs"
@@ -547,7 +568,7 @@ def plot_graph(G: nx.Graph, path: list[str], routes: dict | None = None) -> Path
     return out
 
 
-def integration_checklist(path, dist, m4, routes: dict | None = None) -> None:
+def integration_checklist(path, dist, m4, routes: dict | None = None) -> list[tuple[str, bool]]:
     section("Integration checklist")
     routes = routes or {}
     d6 = routes.get("N6", (None, None))[1]
@@ -569,23 +590,264 @@ def integration_checklist(path, dist, m4, routes: dict | None = None) -> None:
         print(f"  [{'PASS' if ok else 'FAIL'}] {label}")
     print("\nAll Members in group maths reproduced in this script for peer review to verify.")
     print("Members: 1 Budhi · 2 Edwin · 3 Carl · 4 Josh · 5 Jerald")
+    return checks
+
+
+def _split_member_logs(terminal_text: str) -> dict[str, str]:
+    """Split captured stdout into per-member verification logs."""
+    markers = [
+        ("budhi", "MEMBER 1 (Budhi)"),
+        ("edwin", "MEMBER 2 (Edwin)"),
+        ("carl", "MEMBER 3 (Carl)"),
+        ("josh", "MEMBER 4 (Josh)"),
+        ("jerald", "Graph visualisation"),
+        ("jerald_checklist", "Integration checklist"),
+    ]
+    positions: list[tuple[str, int]] = []
+    for key, marker in markers:
+        idx = terminal_text.find(marker)
+        if idx >= 0:
+            # Include the ===== banner line above the title when present
+            start = terminal_text.rfind("\n", 0, idx)
+            banner = terminal_text.rfind("=" * 20, 0, idx)
+            if banner >= 0 and (start < 0 or banner < start):
+                line_start = terminal_text.rfind("\n", 0, banner)
+                start = line_start + 1 if line_start >= 0 else banner
+            else:
+                start = start + 1 if start >= 0 else idx
+            positions.append((key, start))
+
+    positions.sort(key=lambda x: x[1])
+    chunks: dict[str, str] = {
+        "budhi": "",
+        "edwin": "",
+        "carl": "",
+        "josh": "",
+        "jerald": "",
+    }
+    for i, (key, start) in enumerate(positions):
+        end = positions[i + 1][1] if i + 1 < len(positions) else len(terminal_text)
+        piece = terminal_text[start:end].rstrip() + "\n"
+        if key == "jerald_checklist":
+            chunks["jerald"] = (chunks["jerald"] + "\n" + piece).lstrip()
+        else:
+            chunks[key] = (chunks.get(key, "") + piece).lstrip() if chunks.get(key) else piece
+    return chunks
+
+
+def write_html_report(
+    terminal_text: str,
+    path: list[str],
+    dist: float,
+    routes: dict,
+    m4: dict,
+    checks: list[tuple[str, bool]],
+) -> Path:
+    """Presentation HTML: key results + each member section with matching log."""
+    out = OUT_DIR / "verification_report.html"
+
+    def esc(s: object) -> str:
+        return html.escape(str(s))
+
+    logs = _split_member_logs(terminal_text)
+    eu_n8 = euclidean("N1", "N8")
+    eu_n12 = euclidean("N1", "N12")
+    blocked = "unreachable" if not m4["reachable_when_blocked"] else str(m4.get("E_C"))
+
+    route_rows = "".join(
+        f"<tr><td>{esc(t)}</td><td>{esc(NODES[t])}</td>"
+        f"<td>{' → '.join(routes[t][0])}</td><td><b>{routes[t][1]:.1f} m</b></td></tr>\n"
+        for t in ("N6", "N8", "N10", "N12")
+    )
+    check_rows = "".join(
+        f'<tr><td class="{"pass" if ok else "fail"}">{"PASS" if ok else "FAIL"}</td>'
+        f"<td>{esc(label)}</td></tr>\n"
+        for label, ok in checks
+    )
+    edge_rows = "".join(
+        f"<tr><td>{esc(u)}–{esc(v)}</td><td>{w} m</td></tr>\n" for u, v, w in EDGES
+    )
+
+    def log_block(text: str) -> str:
+        return f'<pre class="terminal">{esc(text.strip() or "(no log captured)")}</pre>'
+
+    imgs = []
+    for name, caption in (
+        ("graph_n1_to_n8.png", "Abstract graph + coloured routes on floor plan"),
+        ("floorplan_path_overlay.png", "N1→N8 path overlay"),
+        ("routes_n6_n8_n10_n12.png", "Comparison: N6 / N8 / N10 / N12"),
+    ):
+        p = OUT_DIR / name
+        if p.exists():
+            imgs.append(
+                f'<figure><img src="{esc(name)}" alt="{esc(caption)}"/>'
+                f"<figcaption>{esc(caption)}</figcaption></figure>"
+            )
+
+    page = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Python Verification Presentation</title>
+<style>
+  :root {{ --ink:#1a1a1a; --muted:#555; --ok:#1e7a3a; --bad:#b00020; --card:#fff; --bg:#f4f6f8; --accent:#143c64; }}
+  body {{ margin:0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--ink); }}
+  header {{ background:var(--accent); color:#fff; padding:28px 24px; }}
+  header h1 {{ margin:0 0 8px; font-size:1.5rem; }}
+  header p {{ margin:0; opacity:.92; }}
+  .pill {{ display:inline-block; background:#e8f1f8; color:var(--accent); padding:4px 10px;
+           border-radius:999px; font-size:.85rem; margin:8px 6px 0 0; }}
+  main {{ max-width:1100px; margin:0 auto; padding:20px 16px 48px; }}
+  section {{ background:var(--card); border-radius:12px; padding:18px 20px; margin:16px 0;
+             box-shadow:0 2px 10px rgba(0,0,0,.06); }}
+  h2 {{ margin:0 0 12px; font-size:1.2rem; color:var(--accent); }}
+  h3 {{ margin:18px 0 8px; font-size:1rem; color:var(--muted); font-weight:600; }}
+  table {{ width:100%; border-collapse:collapse; font-size:.95rem; }}
+  th, td {{ text-align:left; padding:8px 10px; border-bottom:1px solid #e6e6e6; vertical-align:top; }}
+  th {{ background:#eef3f8; }}
+  .pass {{ color:var(--ok); font-weight:700; }}
+  .fail {{ color:var(--bad); font-weight:700; }}
+  .kpi {{ display:flex; flex-wrap:wrap; gap:10px; margin:10px 0 0; }}
+  .kpi div {{ background:#f0f7ff; border:1px solid #d5e6f5; border-radius:10px; padding:12px 14px; min-width:150px; }}
+  .kpi b {{ display:block; font-size:1.2rem; margin-bottom:2px; }}
+  pre.terminal {{
+    margin:0; padding:16px; background:#0f1720; color:#e7eef7; border-radius:10px;
+    overflow:auto; white-space:pre-wrap; word-break:break-word;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size:13.5px; line-height:1.45;
+  }}
+  figure {{ margin:14px 0; }}
+  img {{ max-width:100%; height:auto; border-radius:8px; border:1px solid #ddd; }}
+  figcaption {{ color:var(--muted); font-size:.85rem; margin-top:6px; }}
+  a.btn {{ display:inline-block; margin-top:8px; margin-right:8px; padding:8px 14px; background:#2E86AB;
+           color:#fff; text-decoration:none; border-radius:8px; font-weight:600; }}
+</style>
+</head>
+<body>
+<header>
+  <h1>Python Verification Presentation</h1>
+  <p>Mathematical Modelling for Floor-Cleaning Robot Navigation · Group-7</p>
+  <div>
+    <span class="pill">1 Budhi</span>
+    <span class="pill">2 Edwin</span>
+    <span class="pill">3 Carl</span>
+    <span class="pill">4 Josh</span>
+    <span class="pill">5 Jerald</span>
+  </div>
+</header>
+<main>
+
+<section>
+  <h2>Key results</h2>
+  <div class="kpi">
+    <div><b>{dist:.1f} m</b>N1→N8 walking path</div>
+    <div><b>{eu_n8:.2f} m</b>N1–N8 straight-line</div>
+    <div><b>{eu_n12:.2f} m</b>N1–N12 straight-line</div>
+    <div><b>38.6 m</b>Whole apartment cover</div>
+  </div>
+  <p style="margin:12px 0 0">Primary path: <b>{' → '.join(path)}</b></p>
+</section>
+
+<section>
+  <h2>Member 1 (Budhi) — Edges</h2>
+  <table><tr><th>Connection</th><th>Weight</th></tr>{edge_rows}</table>
+  <h3>Verification log</h3>
+  {log_block(logs["budhi"])}
+</section>
+
+<section>
+  <h2>Member 2 (Edwin) — Euclidean examples</h2>
+  <table>
+    <tr><th>Pair</th><th>Straight-line</th><th>Walking</th></tr>
+    <tr><td>N1–N8</td><td><b>{eu_n8:.3f} m</b></td><td>10.5 m</td></tr>
+    <tr><td>N1–N12</td><td><b>{eu_n12:.3f} m</b></td><td>5.5 m</td></tr>
+  </table>
+  <h3>Verification log</h3>
+  {log_block(logs["edwin"])}
+</section>
+
+<section>
+  <h2>Member 3 (Carl) — Shortest paths from N1</h2>
+  <table>
+    <tr><th>Target</th><th>Room</th><th>Path</th><th>Distance</th></tr>
+    {route_rows}
+  </table>
+  <h3>Verification log</h3>
+  {log_block(logs["carl"])}
+</section>
+
+<section>
+  <h2>Member 4 (Josh) — Priority &amp; blocked passage</h2>
+  <table>
+    <tr><th>Quantity</th><th>Value</th></tr>
+    <tr><td>L(P*)</td><td>{m4['L']:.1f} m</td></tr>
+    <tr><td>D(P*)</td><td>{m4['D']:.1f}</td></tr>
+    <tr><td>J(P*) = αL + βD</td><td><b>{m4['J']:.2f}</b> (α={m4['alpha']}, β={m4['beta']})</td></tr>
+    <tr><td>Block N4–N7</td><td><b>{esc(blocked)}</b></td></tr>
+  </table>
+  <h3>Verification log</h3>
+  {log_block(logs["josh"])}
+</section>
+
+<section>
+  <h2>Member 5 (Jerald) — Integration checklist</h2>
+  <table><tr><th>Status</th><th>Check</th></tr>{check_rows}</table>
+  <h3>Verification log</h3>
+  {log_block(logs["jerald"])}
+</section>
+
+<section>
+  <h2>Plots</h2>
+  {''.join(imgs) if imgs else '<p>Run verification.py to generate plot images.</p>'}
+  <div>
+    <a class="btn" href="robot_path_animation.html">Open moving path demo</a>
+  </div>
+</section>
+
+</main>
+</body>
+</html>
+"""
+    out.write_text(page, encoding="utf-8")
+    return out
 
 
 def main() -> None:
-    print("Python verification (Member 5 – Jerald)")
-    print("Project: Mathematical Modelling for Floor-Cleaning Robot Navigation")
-    print("Group: 1 Budhi · 2 Edwin · 3 Carl · 4 Josh · 5 Jerald")
-    print("Dataset: Version 2 illustrative edges (not measured apartment dimensions)")
+    buffer = StringIO()
+    real_stdout = sys.stdout
+    sys.stdout = _Tee(real_stdout, buffer)
+    result: dict = {}
+    try:
+        print("Python verification (Member 5 – Jerald)")
+        print("Project: Mathematical Modelling for Floor-Cleaning Robot Navigation")
+        print("Group: 1 Budhi · 2 Edwin · 3 Carl · 4 Josh · 5 Jerald")
+        print("Dataset: Version 2 illustrative edges (not measured apartment dimensions)")
 
-    G = member1_data_model()
-    member2_matrices(G)
-    path, dist, routes = member3_shortest_path(G)
-    m4 = member4_optimization(G, path, dist)
-    plot_graph(G, path, routes)
-    integration_checklist(path, dist, m4, routes)
+        G = member1_data_model()
+        member2_matrices(G)
+        path, dist, routes = member3_shortest_path(G)
+        m4 = member4_optimization(G, path, dist)
+        plot_graph(G, path, routes)
+        checks = integration_checklist(path, dist, m4, routes)
+        result = {"path": path, "dist": dist, "routes": routes, "m4": m4, "checks": checks}
 
-    section("DONE")
-    print(f"Outputs written under: {OUT_DIR}")
+        section("DONE")
+        print(f"Outputs written under: {OUT_DIR}")
+    finally:
+        sys.stdout = real_stdout
+
+    terminal_text = buffer.getvalue()
+    report = write_html_report(
+        terminal_text,
+        result["path"],
+        result["dist"],
+        result["routes"],
+        result["m4"],
+        result["checks"],
+    )
+    print(f"HTML presentation report: {report}")
+    webbrowser.open(report.as_uri())
+    print("Opened presentation report in your browser.")
 
 
 if __name__ == "__main__":
