@@ -25,13 +25,13 @@ This repository models apartment navigation as a weighted graph \(G=(V,E)\), ver
 
 ## Group contributions (20% each)
 
-| Role | Focus | % |
-|------|--------|---|
-| Floor plan & data model | Nodes, edges, annotated plan | 20% |
-| Linear algebra & distance | Vectors, Euclidean norms, matrices | 20% |
-| Graph theory & shortest paths | Dijkstra N1→N8 | 20% |
-| Optimization & uncertainty | Priorities, blocked edge | 20% |
-| Python verification & graphics | Code checks, plots, animation demo | 20% |
+| Member | Name | Focus | % |
+|--------|------|--------|---|
+| 1 | Budhi | Floor plan, nodes, edges | 20% |
+| 2 | Edwin | Vectors, Euclidean norms, matrices | 20% |
+| 3 | Carl | Graph theory & Dijkstra N1→N8 | 20% |
+| 4 | Josh | Priorities, blocked-edge uncertainty | 20% |
+| 5 | Jerald | Python verification, plots, animation demo | 20% |
 
 ---
 

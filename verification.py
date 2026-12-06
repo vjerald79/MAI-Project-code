@@ -2,8 +2,9 @@
 Python verification and integration
 Mathematical Modelling for Floor-Cleaning Robot Navigation and Route Optimization
 
-Reproduces and checks mathematics from Members 1–4 using Version 2
-illustrative edge dataset. All distances and priorities are ASSUMED / illustrative.
+Reproduces and checks group mathematics using Version 2 illustrative edge dataset.
+Members: 1 Budhi · 2 Edwin · 3 Carl · 4 Josh · 5 Jerald
+All distances and priorities are ASSUMED / illustrative.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ OUT_DIR.mkdir(exist_ok=True)
 FLOOR_PLAN = ROOT / "One_Sophia_Type1H1_Annotated_Node_Map_v2.png"
 
 # ---------------------------------------------------------------------------
-# Member 1 – Shared node register and approved edge list (Version 2)
+# Member 1 (Budhi) – Shared node register and approved edge list (Version 2)
 # ---------------------------------------------------------------------------
 NODES = {
     "N1": "Entrance / base",
@@ -91,7 +92,7 @@ def section(title: str) -> None:
 
 
 def member1_data_model() -> nx.Graph:
-    section("MEMBER 1 – Floor plan data model (shared dataset)")
+    section("MEMBER 1 (Budhi) – Floor plan data model (shared dataset)")
     print(f"Nodes (|V| = {len(NODES)}):")
     for n in NODE_ORDER:
         print(f"  {n}: {NODES[n]}")
@@ -114,7 +115,7 @@ def member1_data_model() -> nx.Graph:
 
 
 # ---------------------------------------------------------------------------
-# Member 2 – Vectors, Euclidean norms, adjacency & weighted matrices
+# Member 2 (Edwin) – Vectors, Euclidean norms, adjacency & weighted matrices
 # ---------------------------------------------------------------------------
 def euclidean(a: str, b: str) -> float:
     xa, ya = COORDS[a]
@@ -123,7 +124,7 @@ def euclidean(a: str, b: str) -> float:
 
 
 def member2_matrices(G: nx.Graph) -> tuple[np.ndarray, np.ndarray]:
-    section("MEMBER 2 – Vectors, norms and matrices")
+    section("MEMBER 2 (Edwin) – Vectors, norms and matrices")
     print("Coordinate convention: p_i = (x_i, y_i) in metres (illustrative).")
     print(
         f"Positions: origin at N1, scale {_ASSUMED_M_PER_PX:.6f} m/px "
@@ -178,7 +179,7 @@ def member2_matrices(G: nx.Graph) -> tuple[np.ndarray, np.ndarray]:
 
 
 # ---------------------------------------------------------------------------
-# Member 3 – Graph theory and Dijkstra (N1 → N8)
+# Member 3 (Carl) – Graph theory and Dijkstra (N1 → N8)
 # ---------------------------------------------------------------------------
 def dijkstra_manual(G: nx.Graph, source: str, target: str):
     dist = {n: INF for n in G.nodes}
@@ -220,9 +221,9 @@ def shortest_to(G: nx.Graph, target: str) -> tuple[list[str], float]:
 
 
 def member3_shortest_path(G: nx.Graph):
-    section("MEMBER 3 – Graph theory and Dijkstra (N1 → N8 + other rooms)")
+    section("MEMBER 3 (Carl) – Graph theory and Dijkstra (N1 → N8 + other rooms)")
     print("G = (V, E): |V|=12 navigation nodes, |E|=11 walkable connections.")
-    print("Primary example (Member 3): N1 → N8 (bedroom)")
+    print("Primary example (Member 3 – Carl): N1 → N8 (bedroom)")
     print("Expected: N1 → N2 → N3 → N4 → N7 → N8")
     print("Expected length: 2.4+2.0+2.3+1.8+2.0 = 10.5 m\n")
 
@@ -239,7 +240,7 @@ def member3_shortest_path(G: nx.Graph):
     path_nx, dist_nx = shortest_to(G, "N8")
     print(f"NetworkX path:           {' → '.join(path_nx)}")
     print(f"NetworkX distance:       {dist_nx:.1f} m")
-    print(f"Match Member 3 expected 10.5? {abs(dist_nx - 10.5) < 1e-9}")
+    print(f"Match Member 3 (Carl) expected 10.5? {abs(dist_nx - 10.5) < 1e-9}")
 
     # Extra Python verification checks: balcony, bathroom, shelter
     section("EXTRA – Shortest paths N1→N6, N1→N10, N1→N12")
@@ -305,10 +306,10 @@ def member3_shortest_path(G: nx.Graph):
 
 
 # ---------------------------------------------------------------------------
-# Member 4 – Cleaning priorities, objective, blocked-edge uncertainty
+# Member 4 (Josh) – Cleaning priorities, objective, blocked-edge uncertainty
 # ---------------------------------------------------------------------------
 def member4_optimization(G: nx.Graph, baseline_path: list[str], baseline_dist: float):
-    section("MEMBER 4 – Priorities, objective and blocked-passage uncertainty")
+    section("MEMBER 4 (Josh) – Priorities, objective and blocked-passage uncertainty")
 
     # Illustrative priority scores (1=low … 5=high) — not measured facts
     priority = {
@@ -547,31 +548,33 @@ def plot_graph(G: nx.Graph, path: list[str], routes: dict | None = None) -> Path
 
 
 def integration_checklist(path, dist, m4, routes: dict | None = None) -> None:
-    section("Integration checklist (Week 12)")
+    section("Integration checklist")
     routes = routes or {}
     d6 = routes.get("N6", (None, None))[1]
     d10 = routes.get("N10", (None, None))[1]
     d12 = routes.get("N12", (None, None))[1]
     checks = [
-        ("12 nodes + 11 edges loaded", True),
-        ("Adjacency & weighted 12×12 matrices built", True),
-        ("Shortest path N1→N8 verified = 10.5 m", abs(dist - 10.5) < 1e-9),
-        ("Path matches Member 3: N1-N2-N3-N4-N7-N8", path == ["N1", "N2", "N3", "N4", "N7", "N8"]),
-        ("Shortest path N1→N6 verified = 9.3 m", d6 is not None and abs(d6 - 9.3) < 1e-9),
-        ("Shortest path N1→N10 verified = 11.6 m", d10 is not None and abs(d10 - 11.6) < 1e-9),
-        ("Shortest path N1→N12 verified = 5.5 m", d12 is not None and abs(d12 - 5.5) < 1e-9),
-        ("Priority objective J(P) computed", m4["J"] is not None),
-        ("Blocked N4–N7 → destination unreachable stated", not m4["reachable_when_blocked"]),
-        ("Distances labelled illustrative", True),
+        ("Member 1 (Budhi): 12 nodes + 11 edges loaded", True),
+        ("Member 2 (Edwin): adjacency & weighted 12×12 matrices built", True),
+        ("Member 3 (Carl): shortest path N1→N8 verified = 10.5 m", abs(dist - 10.5) < 1e-9),
+        ("Member 3 (Carl): path N1-N2-N3-N4-N7-N8", path == ["N1", "N2", "N3", "N4", "N7", "N8"]),
+        ("Extra: N1→N6 = 9.3 m", d6 is not None and abs(d6 - 9.3) < 1e-9),
+        ("Extra: N1→N10 = 11.6 m", d10 is not None and abs(d10 - 11.6) < 1e-9),
+        ("Extra: N1→N12 = 5.5 m", d12 is not None and abs(d12 - 5.5) < 1e-9),
+        ("Member 4 (Josh): priority objective J(P) computed", m4["J"] is not None),
+        ("Member 4 (Josh): blocked N4–N7 → unreachable stated", not m4["reachable_when_blocked"]),
+        ("Member 5 (Jerald): distances labelled illustrative", True),
     ]
     for label, ok in checks:
         print(f"  [{'PASS' if ok else 'FAIL'}] {label}")
-    print("\nAll Member 1–4 maths reproduced in this script for peer review.")
+    print("\nAll Members in group maths reproduced in this script for peer review to verify.")
+    print("Members: 1 Budhi · 2 Edwin · 3 Carl · 4 Josh · 5 Jerald")
 
 
 def main() -> None:
-    print("Python verification")
+    print("Python verification (Member 5 – Jerald)")
     print("Project: Mathematical Modelling for Floor-Cleaning Robot Navigation")
+    print("Group: 1 Budhi · 2 Edwin · 3 Carl · 4 Josh · 5 Jerald")
     print("Dataset: Version 2 illustrative edges (not measured apartment dimensions)")
 
     G = member1_data_model()
