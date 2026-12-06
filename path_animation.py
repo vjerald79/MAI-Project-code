@@ -378,6 +378,7 @@ const scanBar = document.getElementById("scanBar");
 const modeBar = document.getElementById("modeBar");
 
 let playing = false;
+let routeChosen = false; // after scan, wait at N1 until user picks an option
 let t = 0;
 const SPEED = 0.0015;
 const SCAN_SPEED = 0.018; // nodes revealed per frame-ish
@@ -390,7 +391,7 @@ function edgeKey(u,v) {{ return [u,v].sort().join("-"); }}
 
 function updateControlButtons() {{
   document.getElementById("pause").disabled = !playing;
-  document.getElementById("resume").disabled = playing;
+  document.getElementById("resume").disabled = playing || phase === "idle" || (phase === "clean" && !routeChosen);
 }}
 
 function setPhase(p) {{
@@ -403,6 +404,9 @@ function setPhase(p) {{
     knownEdges = new Set();
     scanProgress = 0;
     playing = false;
+    routeChosen = false;
+    t = 0; trail = [];
+    document.querySelectorAll("button.route").forEach(b => b.classList.remove("active"));
   }} else if (p === "scan") {{
     phaseEl.textContent = "Phase 1 of 2 — Scanning surfaces / discovering nodes & edges…";
     scanBar.classList.remove("hidden");
@@ -411,15 +415,19 @@ function setPhase(p) {{
     knownEdges = new Set();
     scanProgress = 0;
     playing = true;
+    routeChosen = false;
+    t = 0; trail = [];
   }} else if (p === "clean") {{
-    phaseEl.textContent = "Phase 2 of 2 — Map ready. Choose whole place OR a particular area";
+    // Map ready: stop at N1 and wait for user to choose a cleaning option
+    phaseEl.textContent = "Phase 2 of 2 — Ready at N1. Choose whole place OR a particular area to start";
     scanBar.classList.add("hidden");
     modeBar.classList.remove("hidden");
-    // reveal full graph
     SCAN_ORDER.forEach(n => knownNodes.add(n));
     EDGES.forEach(([u,v]) => knownEdges.add(edgeKey(u,v)));
     t = 0; trail = [];
-    playing = true;
+    playing = false;
+    routeChosen = false;
+    document.querySelectorAll("button.route").forEach(b => b.classList.remove("active"));
   }}
   updateControlButtons();
 }}
@@ -427,13 +435,16 @@ function setPhase(p) {{
 function pause() {{ playing = false; updateControlButtons(); }}
 function resume() {{
   if (phase === "idle") return;
+  if (phase === "clean" && !routeChosen) return; // must choose option first
   playing = true; updateControlButtons();
 }}
 function restart() {{
   if (phase === "scan") {{
     scanProgress = 0; knownNodes = new Set(); knownEdges = new Set(); playing = true;
   }} else if (phase === "clean") {{
-    t = 0; trail = []; playing = true;
+    t = 0; trail = [];
+    // Restart only re-runs if a route was already chosen; otherwise stay at N1
+    playing = routeChosen;
   }}
   updateControlButtons();
 }}
@@ -447,7 +458,8 @@ function setRoute(name) {{
   ROUTE_COLOR = ROUTES[name].color;
   TOTAL = ROUTES[name].total;
   t = 0; trail = [];
-  playing = true;
+  routeChosen = true;
+  playing = true; // movement starts only after choosing an option
   updateControlButtons();
   document.querySelectorAll("button.route").forEach(b => b.classList.remove("active"));
   document.getElementById("btn" + name).classList.add("active");
@@ -506,8 +518,8 @@ function draw() {{
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
   }}
 
-  // clean-route preview
-  if (phase === "clean") {{
+  // clean-route preview only after user chooses an option
+  if (phase === "clean" && routeChosen) {{
     ctx.strokeStyle = ROUTE_COLOR;
     ctx.globalAlpha = 0.4;
     ctx.lineWidth = 3;
@@ -521,7 +533,7 @@ function draw() {{
   // nodes
   for (const [name, p] of Object.entries(NODES)) {{
     if (!knownNodes.has(name)) continue;
-    const on = phase === "clean" && PATH.includes(name);
+    const on = phase === "clean" && routeChosen && PATH.includes(name);
     ctx.beginPath();
     ctx.arc(p[0], p[1], on ? 8 : 6, 0, Math.PI*2);
     ctx.fillStyle = on ? ROUTE_COLOR : "#F4D03F";
@@ -540,7 +552,11 @@ function draw() {{
     const n = SCAN_ORDER[Math.max(0, idx)];
     rx = NODES[n][0]; ry = NODES[n][1];
     label = `Scanning… discovered ${{knownNodes.size}}/12 nodes`;
-  }} else if (phase === "clean") {{
+  }} else if (phase === "clean" && !routeChosen) {{
+    // After scan: wait at entrance until an option is chosen
+    rx = NODES.N1[0]; ry = NODES.N1[1];
+    label = "Scan complete — waiting at N1. Choose whole place or a particular area";
+  }} else if (phase === "clean" && routeChosen) {{
     const pos = positionAt(t);
     rx = pos.x; ry = pos.y;
     if (playing) {{
@@ -579,7 +595,7 @@ function draw() {{
 
 function loop() {{
   if (playing && phase === "scan") advanceScan();
-  if (playing && phase === "clean") {{
+  if (playing && phase === "clean" && routeChosen) {{
     // whole-apartment is longer — use slightly slower progress for ALL
     const spd = target === "ALL" ? SPEED * 0.55 : SPEED;
     t += spd;
